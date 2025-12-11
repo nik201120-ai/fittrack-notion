@@ -1,0 +1,7 @@
+{
+  "name": "FitTrack Notion",
+  "description": "Mobile-first workout logger integrated with Notion",
+  "requestFramePermissions": [
+    "camera"
+  ]
+}
