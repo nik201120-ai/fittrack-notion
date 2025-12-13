@@ -1,4 +1,3 @@
-
 export type BodyPart = 'CHEST' | 'LEGS' | 'SHOULDER' | 'BACK';
 
 export interface Exercise {

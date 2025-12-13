@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { Send, CheckCircle, AlertCircle, Edit3, Settings, Dumbbell, Activity, Copy, Check } from 'lucide-react';
 import { WORKOUT_PLANS, WORKOUT_REMINDER } from './constants';

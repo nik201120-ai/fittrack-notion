@@ -1,4 +1,3 @@
-
 import { WorkoutSession } from '../types';
 
 // Helper to get keys from storage
