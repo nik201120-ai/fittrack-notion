@@ -34,8 +34,11 @@ const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose }) => {
       return;
     }
 
-    if (!cleanKey.startsWith('secret_')) {
-      const confirm = window.confirm('警告：Notion API Key 通常以 "secret_" 開頭。\n您輸入的格式看起來不太正確，確定要儲存嗎？');
+    // 更新驗證邏輯：支援 secret_ (舊版) 和 ntn_ (新版)
+    const isValidPrefix = cleanKey.startsWith('secret_') || cleanKey.startsWith('ntn_');
+    
+    if (!isValidPrefix) {
+      const confirm = window.confirm('警告：Notion API Key 通常以 "secret_" 或 "ntn_" 開頭。\n您輸入的格式看起來不太正確，確定要儲存嗎？');
       if (!confirm) return;
     }
 
@@ -78,7 +81,7 @@ const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose }) => {
                 <li>
                   前往 <a href="https://www.notion.so/my-integrations" target="_blank" rel="noreferrer" className="underline font-bold">Notion Integrations</a> 建立新整合。
                 </li>
-                <li>複製 <strong>Internal Integration Secret</strong> (secret_ 開頭)。</li>
+                <li>複製 <strong>Internal Integration Secret</strong> (通常以 ntn_ 或 secret_ 開頭)。</li>
                 <li>到您的 Notion 資料庫頁面，點擊右上角 <strong>...</strong> &gt; <strong>Connections</strong> &gt; <strong>Connect to</strong>。</li>
                 <li>搜尋並選擇您剛建立的整合 (最常忘記這步！)。</li>
               </ol>
@@ -92,12 +95,12 @@ const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose }) => {
                 type="password" 
                 value={apiKey}
                 onChange={(e) => setApiKey(e.target.value)}
-                placeholder="secret_..."
+                placeholder="ntn_... 或 secret_..."
                 className="w-full p-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none transition-all font-mono text-sm"
               />
-              {!apiKey.startsWith('secret_') && apiKey.length > 5 && (
+              {apiKey.length > 5 && !apiKey.startsWith('secret_') && !apiKey.startsWith('ntn_') && (
                  <p className="text-[10px] text-red-500 flex items-center gap-1 ml-1">
-                   <AlertTriangle size={10} /> 格式警告：Key 通常以 secret_ 開頭
+                   <AlertTriangle size={10} /> 格式警告：Key 通常以 ntn_ 或 secret_ 開頭
                  </p>
               )}
             </div>

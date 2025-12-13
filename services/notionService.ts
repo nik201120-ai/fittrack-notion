@@ -54,7 +54,7 @@ export const submitToNotion = async (session: WorkoutSession): Promise<{success:
       
       // Enhance common error messages
       if (errorMsg.includes("API token is invalid")) {
-        errorMsg += "\n(提示：API Key 應以 secret_ 開頭，請檢查設定)";
+        errorMsg += "\n(提示：API Key 應以 ntn_ 或 secret_ 開頭，請檢查設定)";
       } else if (errorMsg.includes("path")) {
         errorMsg += "\n(提示：可能是 Database ID 錯誤，或您忘記將 Integration 加入該頁面)";
       } else if (errorMsg.includes("Could not find database")) {
