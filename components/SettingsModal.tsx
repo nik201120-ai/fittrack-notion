@@ -1,6 +1,6 @@
 
 import React, { useState, useEffect } from 'react';
-import { X, Save, Key, Database, HelpCircle, Settings, Share, Smartphone, ExternalLink, AlertTriangle } from 'lucide-react';
+import { X, Save, Key, Database, HelpCircle, Settings, Share, Smartphone, AlertTriangle, Link as LinkIcon, Check } from 'lucide-react';
 
 interface SettingsModalProps {
   isOpen: boolean;
@@ -10,6 +10,7 @@ interface SettingsModalProps {
 const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose }) => {
   const [apiKey, setApiKey] = useState('');
   const [dbId, setDbId] = useState('');
+  const [extractedMsg, setExtractedMsg] = useState('');
 
   useEffect(() => {
     if (isOpen) {
@@ -17,12 +18,31 @@ const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose }) => {
       const storedDb = localStorage.getItem('NOTION_DATABASE_ID');
       setApiKey(storedKey || '');
       setDbId(storedDb || '');
+      setExtractedMsg('');
     }
   }, [isOpen]);
 
+  // 自動從網址提取 ID
+  const handleDbIdChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const val = e.target.value;
+    
+    // 嘗試偵測是否為網址，並提取 32 位 ID
+    // Notion ID 通常是 32 個 hex 字元
+    const match = val.match(/([a-f0-9]{32})/);
+    
+    if (match && (val.includes('notion.so') || val.length > 32)) {
+      setDbId(match[1]);
+      setExtractedMsg('✨ 已自動從網址提取 Database ID');
+      // 3秒後清除提示
+      setTimeout(() => setExtractedMsg(''), 3000);
+    } else {
+      setDbId(val);
+      setExtractedMsg('');
+    }
+  };
+
   const handleSave = () => {
     let cleanKey = apiKey.trim();
-    // Remove "Bearer " if user pasted it
     if (cleanKey.startsWith('Bearer ')) {
       cleanKey = cleanKey.substring(7).trim();
     }
@@ -34,7 +54,6 @@ const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose }) => {
       return;
     }
 
-    // 更新驗證邏輯：支援 secret_ (舊版) 和 ntn_ (新版)
     const isValidPrefix = cleanKey.startsWith('secret_') || cleanKey.startsWith('ntn_');
     
     if (!isValidPrefix) {
@@ -81,7 +100,7 @@ const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose }) => {
                 <li>
                   前往 <a href="https://www.notion.so/my-integrations" target="_blank" rel="noreferrer" className="underline font-bold">Notion Integrations</a> 建立新整合。
                 </li>
-                <li>複製 <strong>Internal Integration Secret</strong> (通常以 ntn_ 或 secret_ 開頭)。</li>
+                <li>複製 <strong>Internal Integration Secret</strong> (ntn_ 或 secret_ 開頭)。</li>
                 <li>到您的 Notion 資料庫頁面，點擊右上角 <strong>...</strong> &gt; <strong>Connections</strong> &gt; <strong>Connect to</strong>。</li>
                 <li>搜尋並選擇您剛建立的整合 (最常忘記這步！)。</li>
               </ol>
@@ -106,18 +125,26 @@ const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose }) => {
             </div>
 
             <div className="space-y-1">
-              <label className="text-xs font-bold text-gray-500 flex items-center gap-1 ml-1">
-                <Database size={12} /> Database ID
+              <label className="text-xs font-bold text-gray-500 flex items-center justify-between ml-1">
+                <span className="flex items-center gap-1"><Database size={12} /> Database ID</span>
+                {extractedMsg && (
+                  <span className="text-green-600 flex items-center gap-1 animate-pulse">
+                    <Check size={10} /> {extractedMsg}
+                  </span>
+                )}
               </label>
-              <input 
-                type="text" 
-                value={dbId}
-                onChange={(e) => setDbId(e.target.value)}
-                placeholder="位於網址列的 32 位 ID"
-                className="w-full p-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none transition-all font-mono text-sm"
-              />
+              <div className="relative">
+                <input 
+                  type="text" 
+                  value={dbId}
+                  onChange={handleDbIdChange}
+                  placeholder="貼上資料庫網址 (如 https://notion.so/...)"
+                  className="w-full p-3 pl-10 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none transition-all font-mono text-sm text-ellipsis"
+                />
+                <LinkIcon size={16} className="absolute left-3 top-3.5 text-gray-400" />
+              </div>
               <p className="text-[10px] text-gray-400 ml-1">
-                例如: notion.so/my-page-<b>39798956869a456789eCnxJCeSJ7ehsC</b>
+                提示：直接貼上 Notion 頁面的網址，我會自動幫您擷取 ID
               </p>
             </div>
           </div>
@@ -168,4 +195,3 @@ const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose }) => {
 };
 
 export default SettingsModal;
-    
