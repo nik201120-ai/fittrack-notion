@@ -15,11 +15,7 @@ export const submitToNotion = async (session: WorkoutSession): Promise<{success:
     return { success: false, message: "請先至設定頁面輸入 Notion API Key 與 Database ID" };
   }
 
-  // 根據您的需求：
-  // 1. 日期 (Date)
-  // 2. 部位 (Select)
-  // 3. 訓練 (Title/RichText) - 這裡我們假設「訓練」是資料庫的主要欄位 (Title)
-  
+  // Notion Properties 結構
   const properties: any = {
     '日期': { 
       date: { start: session.date } 
@@ -53,13 +49,14 @@ export const submitToNotion = async (session: WorkoutSession): Promise<{success:
       return { success: true };
     } else {
       console.error("API Error:", result);
+      // 如果是 500 或 400 錯誤，通常回傳後端的錯誤訊息
       return { success: false, message: `上傳失敗: ${result.message || result.error || 'Unknown Error'}` };
     }
   } catch (error) {
     console.error("Submission failed", error);
     return { 
       success: false, 
-      message: "連線錯誤，請檢查網路連線。" 
+      message: "連線錯誤，請檢查網路連線或確認 Vercel 部署狀態。" 
     };
   }
 };
