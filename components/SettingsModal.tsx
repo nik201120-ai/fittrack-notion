@@ -1,6 +1,6 @@
 
 import React, { useState, useEffect } from 'react';
-import { X, Save, Key, Database, HelpCircle, Settings, Share, Smartphone } from 'lucide-react';
+import { X, Save, Key, Database, HelpCircle, Settings, Share, Smartphone, ExternalLink, AlertTriangle } from 'lucide-react';
 
 interface SettingsModalProps {
   isOpen: boolean;
@@ -11,24 +11,37 @@ const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose }) => {
   const [apiKey, setApiKey] = useState('');
   const [dbId, setDbId] = useState('');
 
-  // 您的預設資料 (自動填入，避免手動輸入錯誤)
-  const MY_TOKEN = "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";
-  const MY_DB_ID = "2b994433e345807c8709ebbe028e5e80";
-
   useEffect(() => {
     if (isOpen) {
-      // 優先使用 LocalStorage，若無則使用預設值
       const storedKey = localStorage.getItem('NOTION_API_KEY');
       const storedDb = localStorage.getItem('NOTION_DATABASE_ID');
-      setApiKey(storedKey || MY_TOKEN);
-      setDbId(storedDb || MY_DB_ID);
+      setApiKey(storedKey || '');
+      setDbId(storedDb || '');
     }
   }, [isOpen]);
 
   const handleSave = () => {
-    localStorage.setItem('NOTION_API_KEY', apiKey.trim());
-    localStorage.setItem('NOTION_DATABASE_ID', dbId.trim());
-    alert('設定已儲存！');
+    let cleanKey = apiKey.trim();
+    // Remove "Bearer " if user pasted it
+    if (cleanKey.startsWith('Bearer ')) {
+      cleanKey = cleanKey.substring(7).trim();
+    }
+
+    const cleanDbId = dbId.trim();
+
+    if (!cleanKey || !cleanDbId) {
+      alert('請輸入完整的 API Key 和 Database ID');
+      return;
+    }
+
+    if (!cleanKey.startsWith('secret_')) {
+      const confirm = window.confirm('警告：Notion API Key 通常以 "secret_" 開頭。\n您輸入的格式看起來不太正確，確定要儲存嗎？');
+      if (!confirm) return;
+    }
+
+    localStorage.setItem('NOTION_API_KEY', cleanKey);
+    localStorage.setItem('NOTION_DATABASE_ID', cleanDbId);
+    alert('設定已儲存！請嘗試重新同步。');
     onClose();
   };
 
@@ -51,52 +64,29 @@ const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose }) => {
 
         <div className="p-6 space-y-8">
           
-          {/* Section: How to Install */}
-          <div className="space-y-4">
-             <h3 className="font-bold text-gray-800 flex items-center gap-2 text-lg border-b pb-2">
-              <Smartphone size={20} className="text-blue-600" /> 如何變成 App？
-            </h3>
-            <div className="bg-blue-50 p-4 rounded-xl text-sm text-blue-900 space-y-3">
-              <p className="font-bold">讓這個網頁變成全螢幕 App：</p>
-              
-              <div className="flex items-start gap-3">
-                <div className="bg-white p-2 rounded-lg shadow-sm shrink-0">
-                  <Share size={20} className="text-blue-500" />
-                </div>
-                <div>
-                  <span className="font-bold block">iOS (Safari)</span>
-                  點擊下方「分享」按鈕 → 往下滑找到「加入主畫面」。
-                </div>
-              </div>
-
-              <div className="flex items-start gap-3">
-                 <div className="bg-white p-2 rounded-lg shadow-sm shrink-0">
-                  <Settings size={20} className="text-gray-500" />
-                </div>
-                <div>
-                  <span className="font-bold block">Android (Chrome)</span>
-                  點擊右上角「...」選單 → 選擇「安裝應用程式」或「加到主畫面」。
-                </div>
-              </div>
-            </div>
-          </div>
-
           {/* Section: Notion Settings */}
           <div className="space-y-4">
             <h3 className="font-bold text-gray-800 flex items-center gap-2 text-lg border-b pb-2">
-              <Database size={20} className="text-gray-600" /> Notion 連動
+              <Database size={20} className="text-gray-600" /> Notion 連動設定
             </h3>
-            
-            <div className="bg-green-50 p-3 rounded-xl text-xs text-green-800 space-y-1">
+
+            <div className="bg-blue-50 p-4 rounded-xl text-sm text-blue-900 space-y-2">
               <p className="font-bold flex items-center gap-1">
-                ✅ 已自動為您填入預設資料
+                <HelpCircle size={14} /> 如何取得金鑰？
               </p>
-              <p>如果不小心改錯了，可以重新整理頁面恢復。</p>
+              <ol className="list-decimal pl-4 space-y-1 text-xs">
+                <li>
+                  前往 <a href="https://www.notion.so/my-integrations" target="_blank" rel="noreferrer" className="underline font-bold">Notion Integrations</a> 建立新整合。
+                </li>
+                <li>複製 <strong>Internal Integration Secret</strong> (secret_ 開頭)。</li>
+                <li>到您的 Notion 資料庫頁面，點擊右上角 <strong>...</strong> &gt; <strong>Connections</strong> &gt; <strong>Connect to</strong>。</li>
+                <li>搜尋並選擇您剛建立的整合 (最常忘記這步！)。</li>
+              </ol>
             </div>
 
             <div className="space-y-1">
               <label className="text-xs font-bold text-gray-500 flex items-center gap-1 ml-1">
-                <Key size={12} /> Integration Token (Secret)
+                <Key size={12} /> API Key (Secret)
               </label>
               <input 
                 type="password" 
@@ -105,6 +95,11 @@ const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose }) => {
                 placeholder="secret_..."
                 className="w-full p-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none transition-all font-mono text-sm"
               />
+              {!apiKey.startsWith('secret_') && apiKey.length > 5 && (
+                 <p className="text-[10px] text-red-500 flex items-center gap-1 ml-1">
+                   <AlertTriangle size={10} /> 格式警告：Key 通常以 secret_ 開頭
+                 </p>
+              )}
             </div>
 
             <div className="space-y-1">
@@ -115,11 +110,42 @@ const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose }) => {
                 type="text" 
                 value={dbId}
                 onChange={(e) => setDbId(e.target.value)}
-                placeholder="位於網址列的 ID"
+                placeholder="位於網址列的 32 位 ID"
                 className="w-full p-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none transition-all font-mono text-sm"
               />
+              <p className="text-[10px] text-gray-400 ml-1">
+                例如: notion.so/my-page-<b>39798956869a456789eCnxJCeSJ7ehsC</b>
+              </p>
             </div>
           </div>
+
+          {/* Section: How to Install */}
+          <div className="space-y-4">
+             <h3 className="font-bold text-gray-800 flex items-center gap-2 text-lg border-b pb-2">
+              <Smartphone size={20} className="text-blue-600" /> 如何變成 App？
+            </h3>
+            <div className="bg-gray-50 p-4 rounded-xl text-sm text-gray-700 space-y-3">
+              <div className="flex items-start gap-3">
+                <div className="bg-white p-2 rounded-lg shadow-sm shrink-0">
+                  <Share size={20} className="text-blue-500" />
+                </div>
+                <div>
+                  <span className="font-bold block">iOS (Safari)</span>
+                  點擊下方「分享」按鈕 → 往下滑找到「加入主畫面」。
+                </div>
+              </div>
+              <div className="flex items-start gap-3">
+                 <div className="bg-white p-2 rounded-lg shadow-sm shrink-0">
+                  <Settings size={20} className="text-gray-500" />
+                </div>
+                <div>
+                  <span className="font-bold block">Android (Chrome)</span>
+                  點擊右上角「...」選單 → 選擇「安裝應用程式」。
+                </div>
+              </div>
+            </div>
+          </div>
+
         </div>
 
         {/* Footer */}
@@ -139,3 +165,4 @@ const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose }) => {
 };
 
 export default SettingsModal;
+    

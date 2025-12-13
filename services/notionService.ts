@@ -1,3 +1,4 @@
+
 import { WorkoutSession } from '../types';
 
 // Helper to get keys from storage
@@ -15,7 +16,6 @@ export const submitToNotion = async (session: WorkoutSession): Promise<{success:
     return { success: false, message: "請先至設定頁面輸入 Notion API Key 與 Database ID" };
   }
 
-  // Notion Properties 結構
   const properties: any = {
     '日期': { 
       date: { start: session.date } 
@@ -49,8 +49,19 @@ export const submitToNotion = async (session: WorkoutSession): Promise<{success:
       return { success: true };
     } else {
       console.error("API Error:", result);
-      // 如果是 500 或 400 錯誤，通常回傳後端的錯誤訊息
-      return { success: false, message: `上傳失敗: ${result.message || result.error || 'Unknown Error'}` };
+      
+      let errorMsg = result.message || result.error || 'Unknown Error';
+      
+      // Enhance common error messages
+      if (errorMsg.includes("API token is invalid")) {
+        errorMsg += "\n(提示：API Key 應以 secret_ 開頭，請檢查設定)";
+      } else if (errorMsg.includes("path")) {
+        errorMsg += "\n(提示：可能是 Database ID 錯誤，或您忘記將 Integration 加入該頁面)";
+      } else if (errorMsg.includes("Could not find database")) {
+        errorMsg += "\n(提示：找不到資料庫。請確認 ID 正確，並已在 Notion 頁面右上角 'Connections' 加入您的整合)";
+      }
+
+      return { success: false, message: `上傳失敗: ${errorMsg}` };
     }
   } catch (error) {
     console.error("Submission failed", error);
@@ -60,3 +71,4 @@ export const submitToNotion = async (session: WorkoutSession): Promise<{success:
     };
   }
 };
+    
