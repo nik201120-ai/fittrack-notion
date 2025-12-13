@@ -3,5 +3,5 @@ import react from '@vitejs/plugin-react';
 
 export default defineConfig({
   plugins: [react()],
-  base: './', // Important for drag-and-drop deployments like Netlify Drop
+  // Vercel 部署不需要 base: './'，保持預設即可確保路由正常
 });
