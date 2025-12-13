@@ -1,5 +1,6 @@
+
 import React, { useState, useEffect } from 'react';
-import { X, Save, Key, Database, HelpCircle, Settings, Share, Download, Smartphone } from 'lucide-react';
+import { X, Save, Key, Database, HelpCircle, Settings, Share, Smartphone } from 'lucide-react';
 
 interface SettingsModalProps {
   isOpen: boolean;
@@ -10,12 +11,17 @@ const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose }) => {
   const [apiKey, setApiKey] = useState('');
   const [dbId, setDbId] = useState('');
 
+  // 您的預設資料 (自動填入，避免手動輸入錯誤)
+  const MY_TOKEN = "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";
+  const MY_DB_ID = "2b994433e345807c8709ebbe028e5e80";
+
   useEffect(() => {
     if (isOpen) {
-      const storedKey = localStorage.getItem('NOTION_API_KEY') || '';
-      const storedDb = localStorage.getItem('NOTION_DATABASE_ID') || '';
-      setApiKey(storedKey);
-      setDbId(storedDb);
+      // 優先使用 LocalStorage，若無則使用預設值
+      const storedKey = localStorage.getItem('NOTION_API_KEY');
+      const storedDb = localStorage.getItem('NOTION_DATABASE_ID');
+      setApiKey(storedKey || MY_TOKEN);
+      setDbId(storedDb || MY_DB_ID);
     }
   }, [isOpen]);
 
@@ -45,7 +51,7 @@ const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose }) => {
 
         <div className="p-6 space-y-8">
           
-          {/* Section: How to Install (Make it an App) */}
+          {/* Section: How to Install */}
           <div className="space-y-4">
              <h3 className="font-bold text-gray-800 flex items-center gap-2 text-lg border-b pb-2">
               <Smartphone size={20} className="text-blue-600" /> 如何變成 App？
@@ -72,10 +78,6 @@ const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose }) => {
                   點擊右上角「...」選單 → 選擇「安裝應用程式」或「加到主畫面」。
                 </div>
               </div>
-              
-              <p className="text-xs opacity-75 mt-2 pt-2 border-t border-blue-200">
-                安裝後請從桌面圖示開啟，就會是全螢幕模式囉！
-              </p>
             </div>
           </div>
 
@@ -85,13 +87,11 @@ const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose }) => {
               <Database size={20} className="text-gray-600" /> Notion 連動
             </h3>
             
-            <div className="bg-orange-50 p-3 rounded-xl text-xs text-orange-800 space-y-1">
+            <div className="bg-green-50 p-3 rounded-xl text-xs text-green-800 space-y-1">
               <p className="font-bold flex items-center gap-1">
-                <HelpCircle size={14} /> 如何取得密碼？
+                ✅ 已自動為您填入預設資料
               </p>
-              <p>1. 到 <a href="https://www.notion.so/my-integrations" target="_blank" rel="noreferrer" className="underline font-bold">Notion Integrations</a> 取得 Token。</p>
-              <p>2. 在資料庫頁面右上角「...」→ Add connections 授權。</p>
-              <p>3. 複製資料庫網址 ID。</p>
+              <p>如果不小心改錯了，可以重新整理頁面恢復。</p>
             </div>
 
             <div className="space-y-1">

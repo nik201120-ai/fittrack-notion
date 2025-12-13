@@ -1,8 +1,8 @@
 
 import React, { useState, useEffect } from 'react';
-import { Send, CheckCircle, AlertCircle, Edit3, Settings, Dumbbell, Activity, User } from 'lucide-react';
+import { Send, CheckCircle, AlertCircle, Edit3, Settings, Dumbbell, Activity, Copy, Check } from 'lucide-react';
 import { WORKOUT_PLANS, WORKOUT_REMINDER } from './constants';
-import { BodyPart, ExerciseLog } from './types';
+import { BodyPart, ExerciseLog, DayPlan } from './types';
 import WarmupSection from './components/WarmupSection';
 import ExerciseCard from './components/ExerciseCard';
 import SettingsModal from './components/SettingsModal';
@@ -16,6 +16,7 @@ const App: React.FC = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitResult, setSubmitResult] = useState<{success: boolean; message?: string} | null>(null);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [isCopied, setIsCopied] = useState(false);
 
   const currentPlan = WORKOUT_PLANS[selectedDay];
 
@@ -41,21 +42,59 @@ const App: React.FC = () => {
     }));
   };
 
+  // 產生格式化文字： "1.胸推 20kg (座椅4) 2.夾胸..."
+  const generateLogText = () => {
+    let text = "";
+    let index = 1;
+    currentPlan.exercises.forEach(ex => {
+      const log = logs[ex.id];
+      if (log && (log.weight || log.settings)) {
+        text += `${index}.${ex.name} `;
+        if (log.weight) text += `${log.weight}kg `;
+        if (log.sets && log.sets !== '3') text += `${log.sets}組 `;
+        if (log.settings) text += `(${log.settings}) `;
+        text += "  ";
+        index++;
+      }
+    });
+    return text;
+  };
+
+  const handleCopy = () => {
+    const text = generateLogText();
+    if (!text) {
+      alert("目前沒有輸入任何紀錄喔！");
+      return;
+    }
+    navigator.clipboard.writeText(text).then(() => {
+      setIsCopied(true);
+      setTimeout(() => setIsCopied(false), 2000);
+    });
+  };
+
   const handleSubmit = async () => {
     setIsSubmitting(true);
     setSubmitResult(null);
     try {
-      const currentDayLogs: Record<string, ExerciseLog> = {};
-      currentPlan.exercises.forEach(ex => {
-        if (logs[ex.id]) {
-          currentDayLogs[ex.name] = logs[ex.id];
-        }
-      });
+      const logText = generateLogText();
+      
+      if (!logText) {
+        alert("請先輸入一些數據再上傳");
+        setIsSubmitting(false);
+        return;
+      }
+
+      // 中文部位名稱
+      const bodyPartLabel = selectedDay === 'CHEST' ? '胸' : 
+                            selectedDay === 'LEGS' ? '腿' : 
+                            selectedDay === 'SHOULDER' ? '肩' : '背';
 
       const result = await submitToNotion({
         date: new Date().toISOString(),
         bodyPart: selectedDay,
-        logs: currentDayLogs
+        bodyPartLabel: bodyPartLabel,
+        logs: logs,
+        logText: logText
       });
 
       setSubmitResult(result);
@@ -143,12 +182,14 @@ const App: React.FC = () => {
         </div>
       </div>
 
-      {/* Floating Submit Button (Above Tab Bar) */}
-      <div className="absolute bottom-20 left-0 right-0 px-6 flex justify-center z-20 pointer-events-none">
+      {/* Floating Buttons (Above Tab Bar) */}
+      <div className="absolute bottom-20 left-0 right-0 px-6 flex gap-2 justify-center z-20 pointer-events-none">
+        
+        {/* Upload Button */}
         <button
           onClick={handleSubmit}
           disabled={isSubmitting}
-          className={`pointer-events-auto w-full max-w-sm py-3.5 rounded-2xl shadow-xl flex items-center justify-center gap-2 text-white font-bold text-lg transition-all transform active:scale-95 ${
+          className={`pointer-events-auto flex-1 max-w-[200px] py-3.5 rounded-2xl shadow-xl flex items-center justify-center gap-2 text-white font-bold text-lg transition-all transform active:scale-95 ${
             submitResult?.success 
               ? 'bg-green-500' 
               : isSubmitting 
@@ -159,22 +200,30 @@ const App: React.FC = () => {
           {submitResult?.success ? (
             <>
               <CheckCircle size={20} />
-              紀錄已儲存
+              完成
             </>
           ) : isSubmitting ? (
-            '處理中...'
+            '...'
           ) : (
             <>
               <Send size={18} />
-              同步至 Notion
+              同步
             </>
           )}
+        </button>
+
+        {/* Copy Button */}
+        <button 
+          onClick={handleCopy} 
+          className="pointer-events-auto w-14 h-14 rounded-2xl shadow-xl flex items-center justify-center bg-white text-gray-700 border border-gray-200 active:scale-95 transition-all"
+        >
+           {isCopied ? <Check size={24} className="text-green-600"/> : <Copy size={24}/>}
         </button>
       </div>
 
       {/* Bottom Navigation Tab Bar */}
       <div className="bg-white border-t border-gray-100 flex justify-around items-center h-16 shrink-0 z-30 pb-safe">
-        {Object.values(WORKOUT_PLANS).map((plan) => {
+        {(Object.values(WORKOUT_PLANS) as DayPlan[]).map((plan) => {
           const isActive = selectedDay === plan.id;
           return (
             <button

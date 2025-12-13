@@ -12,16 +12,30 @@ const getNotionCreds = () => {
 export const submitToNotion = async (session: WorkoutSession): Promise<{success: boolean; message?: string}> => {
   const { apiKey, dbId } = getNotionCreds();
 
-  console.log("Preparing to submit to Notion...", session);
-
   if (!apiKey || !dbId) {
-    console.log("No API keys found.");
     return { success: false, message: "請先至設定頁面輸入 Notion API Key 與 Database ID" };
   }
 
+  // 根據您的需求：
+  // 1. 日期 (Date)
+  // 2. 部位 (Select)
+  // 3. 訓練 (Title/RichText) - 這裡我們假設「訓練」是資料庫的主要欄位 (Title)
+  
+  const properties: any = {
+    '日期': { 
+      date: { start: session.date } 
+    },
+    '部位': { 
+      select: { name: session.bodyPartLabel || session.bodyPart } 
+    },
+    '訓練': { 
+      title: [
+        { text: { content: session.logText || '無紀錄' } }
+      ] 
+    }
+  };
+
   try {
-    // 改為呼叫我們自己的後端 API (位於 api/notion.js)
-    // 這樣可以解決瀏覽器的 CORS 跨域問題
     const response = await fetch('/api/notion', {
       method: 'POST',
       headers: {
@@ -30,23 +44,7 @@ export const submitToNotion = async (session: WorkoutSession): Promise<{success:
       body: JSON.stringify({
         apiKey,
         dbId,
-        data: {
-          properties: {
-            'Name': { 
-              title: [
-                { text: { content: `${session.bodyPart} Workout - ${new Date(session.date).toLocaleDateString()}` } }
-              ] 
-            },
-            'Date': { 
-              date: { start: session.date } 
-            },
-            'Summary': { 
-              rich_text: [
-                { text: { content: JSON.stringify(session.logs, null, 2).substring(0, 2000) } }
-              ] 
-            }
-          }
-        }
+        data: { properties }
       })
     });
 

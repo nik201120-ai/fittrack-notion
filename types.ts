@@ -30,5 +30,7 @@ export interface ExerciseLog {
 export interface WorkoutSession {
   date: string; // ISO date
   bodyPart: BodyPart;
+  bodyPartLabel?: string; // 中文部位名稱
   logs: Record<string, ExerciseLog>; // Map exercise ID to log
+  logText?: string; // 格式化後的純文字紀錄
 }
